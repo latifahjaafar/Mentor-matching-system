@@ -50,12 +50,20 @@ class PasswordChangeRequest(BaseModel):
 class ProfileUpdate(BaseModel):
     profile_text: str | None = Field(default=None, max_length=20_000)
     career_goals: str | None = Field(default=None, max_length=5_000)
+    contact_email: str | None = Field(default=None, min_length=3, max_length=255)
     phone_number: str | None = Field(default=None, min_length=7, max_length=32)
+
+    @field_validator("contact_email")
+    @classmethod
+    def validate_contact_email(cls, value: str | None) -> str | None:
+        if value is not None and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+            raise ValueError("Enter a valid contact email address")
+        return value
 
     @model_validator(mode="after")
     def require_a_field(self):
-        if self.profile_text is None and self.career_goals is None and self.phone_number is None:
-            raise ValueError("Provide profile_text, career_goals, phone_number, or a combination")
+        if self.profile_text is None and self.career_goals is None and self.phone_number is None and self.contact_email is None:
+            raise ValueError("Provide profile text, career goals, contact email, or phone number")
         return self
 
     @field_validator("phone_number")
@@ -72,6 +80,7 @@ class UserResponse(BaseModel):
     id: UUID
     name: str
     email: str
+    contact_email: str = ""
     phone_number: str = ""
     role: Literal["graduate", "mentor"]
     profile_text: str

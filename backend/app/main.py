@@ -107,6 +107,7 @@ def _user_response(user: User) -> UserResponse:
         id=user.id,
         name=user.name,
         email=user.email,
+        contact_email=user.contact_email or user.email,
         phone_number=user.phone_number,
         role=user.role,
         profile_text=user.profile.profile_text if user.profile else "",
@@ -172,6 +173,7 @@ def register_account(
     user = User(
         name=account_data.name,
         email=normalized_email,
+        contact_email=normalized_email,
         phone_number=account_data.phone_number,
         role=account_data.role,
         password_hash=hash_password(account_data.password),
@@ -467,6 +469,7 @@ def create_user(user_data: UserCreate, db: Session = Depends(get_db)) -> UserRes
     user = User(
         name=user_data.name,
         email=user_data.email.lower(),
+        contact_email=user_data.email.lower(),
         role=user_data.role,
         phone_number=user_data.phone_number,
         profile=Profile(
@@ -495,6 +498,7 @@ def create_user(user_data: UserCreate, db: Session = Depends(get_db)) -> UserRes
         id=user.id,
         name=user.name,
         email=user.email,
+        contact_email=user.contact_email or user.email,
         phone_number=user.phone_number,
         role=user.role,
         profile_text=user.profile.profile_text,
@@ -517,6 +521,7 @@ def get_user(user_id: UUID, db: Session = Depends(get_db)) -> UserResponse:
         id=user.id,
         name=user.name,
         email=user.email,
+        contact_email=user.contact_email or user.email,
         phone_number=user.phone_number,
         role=user.role,
         profile_text=user.profile.profile_text if user.profile else "",
@@ -557,6 +562,8 @@ def update_profile(
         user.profile.career_goals = profile_data.career_goals
     if profile_data.phone_number is not None:
         user.phone_number = profile_data.phone_number
+    if profile_data.contact_email is not None:
+        user.contact_email = profile_data.contact_email.lower()
 
     db.commit()
     db.refresh(user)
@@ -571,6 +578,7 @@ def update_profile(
         id=user.id,
         name=user.name,
         email=user.email,
+        contact_email=user.contact_email or user.email,
         phone_number=user.phone_number,
         role=user.role,
         profile_text=user.profile.profile_text,
@@ -803,6 +811,7 @@ async def upload_resume(
         id=user.id,
         name=user.name,
         email=user.email,
+        contact_email=user.contact_email or user.email,
         phone_number=user.phone_number,
         role=user.role,
         profile_text=user.profile.profile_text,

@@ -87,7 +87,12 @@ def list_shared_goals(db: Session, mentor_id: UUID) -> list[GoalResponse]:
         select(MenteeGoal, User.name)
         .join(User, User.id == MenteeGoal.mentee_id)
         .options(selectinload(MenteeGoal.updates))
-        .where(MenteeGoal.shared_with_mentor.is_(True), mentorship_exists, ~opted_out)
+        .where(
+            MenteeGoal.shared_with_mentor.is_(True),
+            MenteeGoal.work_url != "",
+            mentorship_exists,
+            ~opted_out,
+        )
         .order_by(MenteeGoal.created_at.desc())
     ).all()
     return [_goal_response(goal, mentee_name) for goal, mentee_name in rows]
@@ -146,6 +151,11 @@ def update_goal_status(
     )
     if goal is None:
         raise HTTPException(status_code=404, detail="Goal not found")
+    if data.shared_with_mentor is True and not (data.work_url or goal.work_url).strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Add a work review link before sharing this goal with a mentor",
+        )
     if data.status is not None:
         goal.status = data.status
     if data.shared_with_mentor is not None:
@@ -335,9 +345,9 @@ def list_sessions(db: Session, user_id: UUID) -> list[SessionResponse]:
             mentor_id=session.mentor_id,
             mentee_name=mentee.name,
             mentor_name=mentor.name,
-            mentee_email=mentee.email if session.status in {"accepted", "completed"} and (session.mentor_id, session.mentee_id) not in opted_out_pairs else None,
+            mentee_email=(mentee.contact_email or mentee.email) if session.status in {"accepted", "completed"} and (session.mentor_id, session.mentee_id) not in opted_out_pairs else None,
             mentee_phone_number=mentee.phone_number if session.status in {"accepted", "completed"} and (session.mentor_id, session.mentee_id) not in opted_out_pairs else None,
-            mentor_email=mentor.email if session.status in {"accepted", "completed"} and (session.mentor_id, session.mentee_id) not in opted_out_pairs else None,
+            mentor_email=(mentor.contact_email or mentor.email) if session.status in {"accepted", "completed"} and (session.mentor_id, session.mentee_id) not in opted_out_pairs else None,
             mentor_phone_number=mentor.phone_number if session.status in {"accepted", "completed"} and (session.mentor_id, session.mentee_id) not in opted_out_pairs else None,
             mentor_opted_out=(session.mentor_id, session.mentee_id) in opted_out_pairs,
             scheduled_at=session.scheduled_at,
